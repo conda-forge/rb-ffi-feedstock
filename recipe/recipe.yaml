@@ -1,0 +1,60 @@
+schema_version: 1
+
+context:
+  name: ffi
+  version: "1.17.4"
+
+package:
+  name: rb-ffi
+  version: ${{ version }}
+
+source:
+  url: https://rubygems.org/downloads/${{ name }}-${{ version }}.gem
+  sha256: bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
+
+build:
+  number: 0
+  skip: win
+  script:
+    - gem install -N -l -V --norc --ignore-dependencies ${{ name }}-${{ version }}.gem -- --enable-system-libffi
+    - gem unpack ${{ name }}-${{ version }}.gem
+    # Drop build leftovers, which contain build paths
+    - make -C $PREFIX/share/rubygems/gems/${{ name }}-${{ version }}/ext/ffi_c distclean
+    - find $PREFIX/share/rubygems/extensions -name mkmf.log -delete -o -name gem_make.out -delete
+
+requirements:
+  build:
+    - ${{ compiler('c') }}
+    - ${{ stdlib('c') }}
+    - make
+    - pkgconf
+  host:
+    - ruby ${{ ruby }}.*
+    - libffi
+  run:
+    - ruby
+
+tests:
+  - package_contents:
+      files:
+        - share/rubygems/gems/${{ name }}-${{ version }}/lib/ffi.rb
+        - share/rubygems/gems/${{ name }}-${{ version }}/lib/ffi_c.*
+        - share/rubygems/specifications/${{ name }}-${{ version }}.gemspec
+  - files:
+      recipe:
+        - test_ffi.rb
+    script:
+      - ruby test_ffi.rb
+
+about:
+  homepage: https://github.com/ffi/ffi
+  license: BSD-3-Clause
+  license_file: ${{ name }}-${{ version }}/LICENSE
+  summary: Ruby FFI library
+  documentation: https://github.com/ffi/ffi/wiki
+  repository: https://github.com/ffi/ffi
+
+extra:
+  recipe-maintainers:
+    - conda-forge/ruby
+    - sodre
